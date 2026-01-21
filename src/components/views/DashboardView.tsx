@@ -2,7 +2,7 @@ import { MediaDevice, MediaItem } from '@/types/media';
 import { DeviceCard } from '@/components/DeviceCard';
 import { MediaCard } from '@/components/MediaCard';
 import { ServerIcon, NetworkIcon, FilmIcon, StreamIcon } from '@/components/icons/MediaIcons';
-import { Activity, Users, HardDrive, Zap } from 'lucide-react';
+import { Zap, HardDrive } from 'lucide-react';
 
 interface DashboardViewProps {
   devices: MediaDevice[];
@@ -120,63 +120,6 @@ export function DashboardView({
               <MediaCard media={media} onPlay={onMediaPlay} />
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* Network Architecture */}
-      <section className="glass-card p-8">
-        <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-          <Activity className="w-5 h-5 text-primary" />
-          Network Architecture
-        </h2>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
-                <NetworkIcon className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <p className="font-medium">LAN Discovery</p>
-                <p className="text-sm text-muted-foreground">UDP Broadcast on port 8898</p>
-              </div>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Automatic device discovery using mDNS/UDP broadcast. 
-              Nodes announce themselves every 5-10 seconds.
-            </p>
-          </div>
-          
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-success/20 flex items-center justify-center">
-                <ServerIcon className="w-5 h-5 text-success" />
-              </div>
-              <div>
-                <p className="font-medium">Media Server</p>
-                <p className="text-sm text-muted-foreground">HTTP on port 8899</p>
-              </div>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Each device runs a local server exposing library metadata 
-              and streaming endpoints with token-based auth.
-            </p>
-          </div>
-          
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
-                <Users className="w-5 h-5 text-accent" />
-              </div>
-              <div>
-                <p className="font-medium">Secure Pairing</p>
-                <p className="text-sm text-muted-foreground">Challenge-Response Auth</p>
-              </div>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              HMAC-based authentication with bcrypt password hashing. 
-              Short-lived JWT tokens for streaming sessions.
-            </p>
-          </div>
         </div>
       </section>
     </div>

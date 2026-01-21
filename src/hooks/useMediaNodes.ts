@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { MediaDevice, MediaItem, AuthToken } from '@/types/media';
+import { MediaDevice, MediaItem, AuthToken, MediaLibrary } from '@/types/media';
 
 // Simulated devices for demo
 const DEMO_DEVICES: MediaDevice[] = [
@@ -44,6 +44,8 @@ const DEMO_MEDIA: MediaItem[] = [
     thumbnail: 'https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?w=400&h=600&fit=crop',
     description: 'A team of explorers travel through a wormhole in space.',
     deviceId: 'DEV-8f29a1',
+    isLocal: false,
+    isShared: true,
   },
   {
     id: 'm_002',
@@ -56,6 +58,8 @@ const DEMO_MEDIA: MediaItem[] = [
     thumbnail: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&h=600&fit=crop',
     description: 'A young blade runner discovers a long-buried secret.',
     deviceId: 'DEV-8f29a1',
+    isLocal: false,
+    isShared: true,
   },
   {
     id: 'm_003',
@@ -68,6 +72,8 @@ const DEMO_MEDIA: MediaItem[] = [
     thumbnail: 'https://images.unsplash.com/photo-1547234935-80c7145ec969?w=400&h=600&fit=crop',
     description: 'Paul Atreides leads nomadic tribes in a battle to control the desert planet.',
     deviceId: 'DEV-8f29a1',
+    isLocal: false,
+    isShared: true,
   },
   {
     id: 'm_004',
@@ -80,6 +86,8 @@ const DEMO_MEDIA: MediaItem[] = [
     thumbnail: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=400&h=600&fit=crop',
     description: 'A computer programmer discovers the true nature of reality.',
     deviceId: 'DEV-8f29a1',
+    isLocal: false,
+    isShared: true,
   },
   {
     id: 'm_005',
@@ -92,6 +100,8 @@ const DEMO_MEDIA: MediaItem[] = [
     thumbnail: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=400&h=600&fit=crop',
     description: 'A thief who steals secrets through dream-sharing technology.',
     deviceId: 'DEV-b3c2d1',
+    isLocal: false,
+    isShared: true,
   },
   {
     id: 'm_006',
@@ -104,22 +114,59 @@ const DEMO_MEDIA: MediaItem[] = [
     thumbnail: 'https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?w=400&h=600&fit=crop',
     description: 'A marine on an alien planet becomes torn between two worlds.',
     deviceId: 'DEV-b3c2d1',
+    isLocal: false,
+    isShared: true,
   },
+];
+
+const LOCAL_MEDIA: MediaItem[] = [
+  {
+    id: 'local_001',
+    title: 'My Home Video',
+    type: 'movie',
+    codec: 'H.264',
+    duration: 3600,
+    year: 2024,
+    thumbnail: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400&h=600&fit=crop',
+    description: 'Family vacation footage.',
+    deviceId: 'local',
+    isLocal: true,
+    isShared: true,
+  },
+  {
+    id: 'local_002',
+    title: 'Project Demo',
+    type: 'movie',
+    codec: 'H.265',
+    duration: 1800,
+    year: 2024,
+    thumbnail: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=400&h=600&fit=crop',
+    description: 'Demo video for project presentation.',
+    deviceId: 'local',
+    isLocal: true,
+    isShared: false,
+  },
+];
+
+const DEMO_LIBRARIES: MediaLibrary[] = [
+  { id: 'lib_001', name: 'Movies', path: '/home/user/Movies', mediaCount: 150, isLocal: true },
+  { id: 'lib_002', name: 'TV Shows', path: '/home/user/TV Shows', mediaCount: 320, isLocal: true },
+  { id: 'lib_003', name: 'Music', path: '/home/user/Music', mediaCount: 500, isLocal: true },
 ];
 
 export function useMediaNodes() {
   const [devices, setDevices] = useState<MediaDevice[]>(DEMO_DEVICES);
-  const [mediaLibrary, setMediaLibrary] = useState<MediaItem[]>(DEMO_MEDIA);
+  const [mediaLibrary, setMediaLibrary] = useState<MediaItem[]>([...DEMO_MEDIA, ...LOCAL_MEDIA]);
+  const [localMedia, setLocalMedia] = useState<MediaItem[]>(LOCAL_MEDIA);
+  const [libraries, setLibraries] = useState<MediaLibrary[]>(DEMO_LIBRARIES);
   const [isScanning, setIsScanning] = useState(false);
   const [tokens, setTokens] = useState<Map<string, AuthToken>>(new Map());
 
   const scanNetwork = useCallback(async (): Promise<MediaDevice[]> => {
     setIsScanning(true);
     
-    // Simulate network scan delay
     await new Promise(resolve => setTimeout(resolve, 3000));
     
-    // Simulate discovering new device
     const newDevice: MediaDevice = {
       id: `DEV-${Math.random().toString(36).substr(2, 6)}`,
       name: 'New-Device-Found',
@@ -152,7 +199,6 @@ export function useMediaNodes() {
     
     setDevices(prev => [...prev, newDevice]);
     
-    // Simulate connection
     setTimeout(() => {
       setDevices(prev => 
         prev.map(d => d.id === newDevice.id 
@@ -169,10 +215,8 @@ export function useMediaNodes() {
     deviceId: string, 
     password: string
   ): Promise<AuthToken | null> => {
-    // Simulate challenge-response authentication
     await new Promise(resolve => setTimeout(resolve, 1500));
     
-    // For demo, accept any password
     const token: AuthToken = {
       accessToken: `LAN-JWT-${Math.random().toString(36).substr(2, 16)}`,
       expiresIn: 86400,
@@ -187,6 +231,51 @@ export function useMediaNodes() {
     return token;
   }, []);
 
+  const saveDevicePassword = useCallback((deviceId: string, password: string) => {
+    setDevices(prev => 
+      prev.map(d => d.id === deviceId ? { ...d, savedPassword: password } : d)
+    );
+  }, []);
+
+  const addMedia = useCallback((media: Partial<MediaItem>) => {
+    const newMedia: MediaItem = {
+      id: `media_${Math.random().toString(36).substr(2, 8)}`,
+      title: media.title || 'Untitled',
+      type: media.type || 'movie',
+      year: media.year || new Date().getFullYear(),
+      isLocal: media.isLocal ?? true,
+      isShared: media.isShared ?? true,
+      deviceId: media.isLocal ? 'local' : media.deviceId || 'local',
+      thumbnail: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400&h=600&fit=crop',
+      ...media,
+    };
+
+    if (newMedia.isLocal) {
+      setLocalMedia(prev => [...prev, newMedia]);
+    }
+    setMediaLibrary(prev => [...prev, newMedia]);
+  }, []);
+
+  const addLibrary = useCallback((library: Partial<MediaLibrary>) => {
+    const newLibrary: MediaLibrary = {
+      id: `lib_${Math.random().toString(36).substr(2, 8)}`,
+      name: library.name || 'New Library',
+      path: library.path || '/path/to/media',
+      mediaCount: 0,
+      isLocal: library.isLocal ?? true,
+    };
+    setLibraries(prev => [...prev, newLibrary]);
+  }, []);
+
+  const toggleMediaShare = useCallback((mediaId: string, shared: boolean) => {
+    setLocalMedia(prev => 
+      prev.map(m => m.id === mediaId ? { ...m, isShared: shared } : m)
+    );
+    setMediaLibrary(prev => 
+      prev.map(m => m.id === mediaId ? { ...m, isShared: shared } : m)
+    );
+  }, []);
+
   const getDeviceMedia = useCallback((deviceId: string): MediaItem[] => {
     return mediaLibrary.filter(m => m.deviceId === deviceId);
   }, [mediaLibrary]);
@@ -198,11 +287,17 @@ export function useMediaNodes() {
   return {
     devices,
     mediaLibrary,
+    localMedia,
+    libraries,
     isScanning,
     tokens,
     scanNetwork,
     addDeviceManually,
     authenticateDevice,
+    saveDevicePassword,
+    addMedia,
+    addLibrary,
+    toggleMediaShare,
     getDeviceMedia,
     getStreamUrl,
   };
