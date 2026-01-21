@@ -3,25 +3,32 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { DashboardView } from '@/components/views/DashboardView';
 import { DevicesView } from '@/components/views/DevicesView';
 import { LibraryView } from '@/components/views/LibraryView';
+import { LocalMediaView } from '@/components/views/LocalMediaView';
 import { SettingsView } from '@/components/views/SettingsView';
-import { NetworkScanner } from '@/components/NetworkScanner';
 import { AuthModal } from '@/components/AuthModal';
 import { MediaPlayer } from '@/components/MediaPlayer';
 import { useMediaNodes } from '@/hooks/useMediaNodes';
-import { MediaDevice, MediaItem } from '@/types/media';
+import { MediaDevice, MediaItem, MediaLibrary } from '@/types/media';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 const Index = () => {
   const { toast } = useToast();
-  const [currentView, setCurrentView] = useState('dashboard');
+  const [currentView, setCurrentView] = useState('library'); // Default to library
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const { 
     devices, 
-    mediaLibrary, 
+    mediaLibrary,
+    localMedia,
+    libraries,
     isScanning, 
     scanNetwork, 
     addDeviceManually,
     authenticateDevice,
-    getDeviceMedia 
+    saveDevicePassword,
+    addMedia,
+    addLibrary,
+    toggleMediaShare,
   } = useMediaNodes();
 
   // Auth Modal State
@@ -64,6 +71,13 @@ const Index = () => {
 
   const handleMediaPlay = useCallback((media: MediaItem) => {
     const device = devices.find(d => d.id === media.deviceId);
+    if (media.isLocal) {
+      // Local media doesn't need device auth
+      setPlayerMedia(media);
+      setPlayerDevice(null);
+      setIsPlayerOpen(true);
+      return;
+    }
     if (!device?.isAuthenticated) {
       toast({
         title: "Authentication Required",
@@ -97,19 +111,43 @@ const Index = () => {
     });
   }, [addDeviceManually, toast]);
 
-  const handleDeviceSelect = useCallback((device: MediaDevice) => {
-    if (device.isAuthenticated) {
-      handleDeviceBrowse(device);
-    } else {
-      handleDeviceAuth(device);
-    }
-  }, [handleDeviceBrowse, handleDeviceAuth]);
+  const handleSavePassword = useCallback((deviceId: string, password: string) => {
+    saveDevicePassword(deviceId, password);
+    toast({
+      title: "Password Saved",
+      description: "Device password has been saved securely.",
+    });
+  }, [saveDevicePassword, toast]);
+
+  const handleAddMedia = useCallback((media: Partial<MediaItem>) => {
+    addMedia(media);
+  }, [addMedia]);
+
+  const handleAddLibrary = useCallback((library: Partial<MediaLibrary>) => {
+    addLibrary(library);
+  }, [addLibrary]);
+
+  const handleToggleShare = useCallback((mediaId: string, shared: boolean) => {
+    toggleMediaShare(mediaId, shared);
+    toast({
+      title: shared ? "Media Shared" : "Media Made Private",
+      description: shared ? "Other devices can now access this media." : "This media is now private.",
+    });
+  }, [toggleMediaShare, toast]);
 
   return (
     <div className="min-h-screen">
-      <Sidebar currentView={currentView} onViewChange={setCurrentView} />
+      <Sidebar 
+        currentView={currentView} 
+        onViewChange={setCurrentView}
+        isCollapsed={isCollapsed}
+        onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
+      />
       
-      <main className="ml-20 lg:ml-64 p-6 lg:p-8">
+      <main className={cn(
+        "p-6 lg:p-8 transition-all duration-300",
+        isCollapsed ? "ml-20" : "ml-20 lg:ml-64"
+      )}>
         {currentView === 'dashboard' && (
           <DashboardView 
             devices={devices}
@@ -129,16 +167,8 @@ const Index = () => {
             onBrowse={handleDeviceBrowse}
             onScan={handleScan}
             isScanning={isScanning}
-          />
-        )}
-
-        {currentView === 'discover' && (
-          <NetworkScanner
-            devices={devices}
-            isScanning={isScanning}
-            onScan={handleScan}
             onAddManual={handleAddManual}
-            onDeviceSelect={handleDeviceSelect}
+            onSavePassword={handleSavePassword}
           />
         )}
 
@@ -146,7 +176,19 @@ const Index = () => {
           <LibraryView
             media={mediaLibrary}
             devices={devices}
+            libraries={libraries}
             onPlay={handleMediaPlay}
+            onAddLibrary={handleAddLibrary}
+            onAddMedia={handleAddMedia}
+          />
+        )}
+
+        {currentView === 'local' && (
+          <LocalMediaView
+            localMedia={localMedia}
+            onPlay={handleMediaPlay}
+            onAddMedia={handleAddMedia}
+            onToggleShare={handleToggleShare}
           />
         )}
 

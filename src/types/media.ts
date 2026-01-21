@@ -7,6 +7,7 @@ export interface MediaDevice {
   lastSeen?: Date;
   mediaCount?: number;
   isAuthenticated?: boolean;
+  savedPassword?: string; // Admin can save device passwords
 }
 
 export interface MediaItem {
@@ -20,6 +21,8 @@ export interface MediaItem {
   rating?: number;
   description?: string;
   deviceId: string;
+  isLocal?: boolean; // true if media is on this device
+  isShared?: boolean; // true if shared with network
 }
 
 export interface DeviceConfig {
@@ -28,6 +31,7 @@ export interface DeviceConfig {
   serverPort: number;
   discoveryPort: number;
   password?: string;
+  broadcastEnabled: boolean; // Control broadcasting
 }
 
 export interface PairingRequest {
@@ -49,4 +53,12 @@ export interface DiscoveryPacket {
   ip: string;
   port: number;
   name: string;
+}
+
+export interface MediaLibrary {
+  id: string;
+  name: string;
+  path: string;
+  mediaCount: number;
+  isLocal: boolean;
 }

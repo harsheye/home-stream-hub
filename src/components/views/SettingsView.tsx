@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { ServerIcon, ShieldIcon, NetworkIcon } from '@/components/icons/MediaIcons';
-import { Save, Copy, RefreshCw, Eye, EyeOff, Key, Globe, HardDrive } from 'lucide-react';
+import { Save, Copy, RefreshCw, Eye, EyeOff, Key, Globe, HardDrive, Radio, WifiOff } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface DeviceSettings {
@@ -12,6 +12,7 @@ interface DeviceSettings {
   serverPort: number;
   discoveryPort: number;
   autoDiscovery: boolean;
+  broadcastEnabled: boolean;
   requireAuth: boolean;
   maxConnections: number;
 }
@@ -25,6 +26,7 @@ export function SettingsView() {
     serverPort: 8899,
     discoveryPort: 8898,
     autoDiscovery: true,
+    broadcastEnabled: true,
     requireAuth: true,
     maxConnections: 10,
   });
@@ -52,6 +54,23 @@ export function SettingsView() {
       title: "Copied!",
       description: "Device ID copied to clipboard.",
     });
+  };
+
+  const handlePasswordUpdate = () => {
+    if (!password) {
+      toast({
+        title: "Password Required",
+        description: "Please enter a new password.",
+        variant: "destructive",
+      });
+      return;
+    }
+    // Admin can change password without previous password
+    toast({
+      title: "Password Updated",
+      description: "Your device password has been changed.",
+    });
+    setPassword('');
   };
 
   return (
@@ -142,10 +161,33 @@ export function SettingsView() {
           </div>
         </div>
 
+        {/* Broadcast Toggle */}
+        <div className="flex items-center justify-between py-4 border-t border-border">
+          <div className="flex items-center gap-3">
+            {settings.broadcastEnabled ? (
+              <Radio className="w-5 h-5 text-success" />
+            ) : (
+              <WifiOff className="w-5 h-5 text-muted-foreground" />
+            )}
+            <div>
+              <p className="font-medium">Broadcast Discovery</p>
+              <p className="text-sm text-muted-foreground">
+                {settings.broadcastEnabled 
+                  ? "Broadcasting presence to network (server mode)" 
+                  : "Receive only mode - not broadcasting presence"}
+              </p>
+            </div>
+          </div>
+          <Switch
+            checked={settings.broadcastEnabled}
+            onCheckedChange={(checked) => setSettings(prev => ({ ...prev, broadcastEnabled: checked }))}
+          />
+        </div>
+
         <div className="flex items-center justify-between py-4 border-t border-border">
           <div>
             <p className="font-medium">Auto Discovery</p>
-            <p className="text-sm text-muted-foreground">Allow devices to find this server automatically</p>
+            <p className="text-sm text-muted-foreground">Automatically discover other devices on network</p>
           </div>
           <Switch
             checked={settings.autoDiscovery}
@@ -193,8 +235,11 @@ export function SettingsView() {
         <div className="grid gap-2 pt-4 border-t border-border">
           <label className="text-sm font-medium flex items-center gap-2">
             <Key className="w-4 h-4" />
-            Device Password
+            Device Password (Admin)
           </label>
+          <p className="text-xs text-muted-foreground mb-2">
+            As admin, you can set a new password without requiring the previous one
+          </p>
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Input
@@ -212,7 +257,7 @@ export function SettingsView() {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </Button>
             </div>
-            <Button variant="secondary">
+            <Button variant="secondary" onClick={handlePasswordUpdate}>
               Update Password
             </Button>
           </div>
